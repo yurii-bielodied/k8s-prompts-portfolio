@@ -1,34 +1,15 @@
-apiVersion: batch/v1
+apiVersion: batch/v1beta1
 kind: CronJob
 metadata:
-  name: go-demo-cronjob
-  labels:
-    app: go-demo-app
-    component: batch-processor
+  name: app-cronjob
 spec:
-  schedule: "0 2 * * *"
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 1
-  concurrencyPolicy: Forbid
+  schedule: "*/5 * * * *"
   jobTemplate:
-    metadata:
-      labels:
-        app: go-demo-app
-        job-type: scheduled-batch
     spec:
       template:
-        metadata:
-          labels:
-            app: go-demo-app
-            job-type: scheduled-batch
         spec:
-          restartPolicy: OnFailure
           containers:
-          - name: go-demo-app
-            image: den-vasyliev/go-demo-app:latest
-            command:
-            - ./app
-            - --batch-process
-            env:
-            - name: JOB_TYPE
-              value: "cronjob"
+            - name: hello
+              image: bash
+              command: ["echo",  "Hello world"]
+          restartPolicy: OnFailure

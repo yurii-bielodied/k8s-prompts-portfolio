@@ -1,30 +1,43 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: go-demo-job
-  labels:
-    app: go-demo-app
-    job-type: migration
+  name: app-job
 spec:
-  completions: 1
-  parallelism: 1
-  backoffLimit: 3
-  ttlSecondsAfterFinished: 100
   template:
-    metadata:
-      labels:
-        app: go-demo-app
-        job-type: migration
     spec:
-      restartPolicy: Never
-      containers:
-      - name: go-demo-app
-        image: den-vasyliev/go-demo-app:latest
+      volumes:
+      - name: data-input
+        gcePersistentDisk:
+          pdName: glow-data-disk-200
+          fsType: ext4
+      - name: data-output
+        emptyDir: {}
+      initContainers:
+      - name: init
+        image: google/cloud-sdk:275.0.0-alpine
         command:
-        - ./app
-        - --migrate-db
-        env:
-        - name: JOB_TYPE
-          value: "migration"
-        - name: LOG_LEVEL
-          value: "info"
+        - /bin/sh
+        - -c
+        - gsutil -m rsync -dr gs://glow-sportradar/ /data/input
+        volumeMounts:
+        - name: data-input
+          mountPath: /data/input
+      containers:
+      - name: processor
+        image: glowtools/soccer:latest-4e4254a 
+#        command: ["python soccer.py",  "-debug --writer=hdd --test_path=testing_directory"]
+        command: ["/bin/sh", "-c", "ls -l /data/input"]
+        lifecycle:
+           postStart:
+             exec:
+               command: ["/bin/sh", "-c", "echo Start from the postStart handler > /data/input/message"]
+           preStop:
+             exec:
+               command: ["/bin/sh", "-c", "echo Stop from the postStop handler > /data/output/message"]
+        volumeMounts:
+        - name: data-input
+          mountPath: /data/input
+        - name: data-output
+          mountPath: /data/output
+      restartPolicy: Never
+  backoffLimit: 0

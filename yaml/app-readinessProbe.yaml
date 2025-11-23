@@ -1,45 +1,30 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: v1
+kind: Pod
 metadata:
-  name: go-demo-app
-  labels:
-    app: go-demo-app
-    version: v1.0.0
+  name: app-readinessprob
 spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app: go-demo-app
-  template:
-    metadata:
-      labels:
-        app: go-demo-app
-        version: v1.0.0
-    spec:
-      containers:
-      - name: go-demo-app
-        image: den-vasyliev/go-demo-app:latest
-        ports:
-        - containerPort: 8080
+  containers:
+    - image: gcr.io/smartcity-gl/harmonic:v2.0.2
+      name: app
+
+      livenessProbe:
+        httpGet:
+          path: /
+          port: 8000
+        initialDelaySeconds: 5
+        timeoutSeconds: 1
+        periodSeconds: 10
+        failureThreshold: 3
+
+      readinessProbe:
+        httpGet:
+          path: /ready
+          port: 8000
+        periodSeconds: 2
+        initialDelaySeconds: 0
+        failureThreshold: 3
+        successThreshold: 1
+        
+      ports:
+        - containerPort: 8000
           name: http
-          protocol: TCP
-        livenessProbe:
-          httpGet:
-            path: /healthz
-            port: 8080
-            scheme: HTTP
-          initialDelaySeconds: 15
-          periodSeconds: 10
-          timeoutSeconds: 5
-          successThreshold: 1
-          failureThreshold: 3
-        readinessProbe:
-          httpGet:
-            path: /ready
-            port: 8080
-            scheme: HTTP
-          initialDelaySeconds: 10
-          periodSeconds: 5
-          timeoutSeconds: 3
-          successThreshold: 1
-          failureThreshold: 3
